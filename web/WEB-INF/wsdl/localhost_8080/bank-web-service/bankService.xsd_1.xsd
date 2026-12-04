@@ -1,0 +1,92 @@
+<?xml version='1.0' encoding='UTF-8'?><!-- Published by JAX-WS RI (http://jax-ws.java.net). RI's version is Metro/2.3.2-b608 (trunk-7979; 2015-01-21T12:50:19+0000) JAXWS-RI/2.2.11-b150120.1832 JAXWS-API/2.2.12 JAXB-RI/2.2.12-b141219.1637 JAXB-API/2.2.13-b141020.1521 svn-revision#unknown. --><xs:schema xmlns:tns="http://serverPackage/" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://serverPackage/">
+
+<xs:element name="balance" type="tns:balance"/>
+
+<xs:element name="balanceResponse" type="tns:balanceResponse"/>
+
+<xs:element name="deposit" type="tns:deposit"/>
+
+<xs:element name="depositResponse" type="tns:depositResponse"/>
+
+<xs:element name="history" type="tns:history"/>
+
+<xs:element name="historyResponse" type="tns:historyResponse"/>
+
+<xs:element name="transfer" type="tns:transfer"/>
+
+<xs:element name="transferResponse" type="tns:transferResponse"/>
+
+<xs:element name="withdraw" type="tns:withdraw"/>
+
+<xs:element name="withdrawResponse" type="tns:withdrawResponse"/>
+
+<xs:complexType name="withdraw">
+<xs:sequence>
+<xs:element name="id" type="xs:long"/>
+<xs:element name="account" type="xs:long"/>
+<xs:element name="amount" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="withdrawResponse">
+<xs:sequence>
+<xs:element name="return" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="history">
+<xs:sequence>
+<xs:element name="id" type="xs:long"/>
+<xs:element name="account" type="xs:long"/>
+<xs:element name="count" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="historyResponse">
+<xs:sequence>
+<xs:element name="return" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="deposit">
+<xs:sequence>
+<xs:element name="id" type="xs:long"/>
+<xs:element name="account" type="xs:long"/>
+<xs:element name="amount" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="depositResponse">
+<xs:sequence>
+<xs:element name="return" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="balance">
+<xs:sequence>
+<xs:element name="id" type="xs:long"/>
+<xs:element name="account" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="balanceResponse">
+<xs:sequence>
+<xs:element name="return" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="transfer">
+<xs:sequence>
+<xs:element name="id" type="xs:long"/>
+<xs:element name="fromAccount" type="xs:long"/>
+<xs:element name="toAccount" type="xs:long"/>
+<xs:element name="amount" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="transferResponse">
+<xs:sequence>
+<xs:element name="return" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+</xs:schema>

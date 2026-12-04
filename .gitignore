@@ -1,0 +1,12 @@
+/build/
+/dist/
+/nbproject/private/
+*.class
+*.jar
+*.war
+*.log
+/glassfish*/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
