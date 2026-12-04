@@ -4,3 +4,10 @@
 *.class
 *.jar
 transactions.log
+*.war
+*.log
+/glassfish*/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
