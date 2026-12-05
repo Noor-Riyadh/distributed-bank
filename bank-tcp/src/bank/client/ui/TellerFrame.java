@@ -120,8 +120,9 @@ public class TellerFrame extends JFrame {
 
         showFields();
         showState();
-        setMinimumSize(new Dimension(860, 600));
-        setSize(980, 640);
+        // tall enough for TRANSFER, the operation with the most fields
+        setMinimumSize(new Dimension(900, 700));
+        setSize(1120, 720);
         setLocationByPlatform(true);
     }
 
