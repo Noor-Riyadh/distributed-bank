@@ -1,8 +1,10 @@
-# Bank Branch Requests (TCP)
+# Bank TCP Server and Tellers
 
-Project Part 1, CS418 / CSC423 Parallel & Distributed Processing, Fall 2026.
+![Java 8](https://img.shields.io/badge/Java-8-orange)
+![NetBeans Ant](https://img.shields.io/badge/NetBeans-Ant-blue)
 
-Tellers connect over TCP to a server that keeps the balances of all accounts.
+Tellers connect over TCP to a multi-threaded server that keeps the balances of all
+accounts. Part of [Distributed Bank](../README.md).
 
 ## Features
 
@@ -19,7 +21,7 @@ Tellers connect over TCP to a server that keeps the balances of all accounts.
 
 ## How to run
 
-Needs Java 8 or newer and NetBeans (Ant project).
+Needs JDK 1.8 and NetBeans (Ant project).
 
 **In NetBeans**
 
@@ -45,7 +47,7 @@ java -cp build/classes bank.server.ui.ServerFrame
 java -cp build/classes bank.client.ui.TellerFrame
 ```
 
-For the web page, see the [repository README](../README.md).
+For the web page, see [Getting started](../README.md#getting-started) in the repository README.
 
 ## Trying each feature
 

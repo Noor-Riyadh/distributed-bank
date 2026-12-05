@@ -1,21 +1,33 @@
 # Bank Web Service
 
+![Java 8](https://img.shields.io/badge/Java-8-orange)
+![NetBeans Ant](https://img.shields.io/badge/NetBeans-Ant-blue)
+![GlassFish 4.1.2](https://img.shields.io/badge/GlassFish-4.1.2-teal)
+
 SOAP (JAX-WS) web service of the bank project. It keeps no balances: it sends each
 operation to the `bank-tcp` server as a teller (`HELLO web`, then one `REQ`
-message) and returns the one reply unchanged.
+message) and returns the one reply unchanged. Part of
+[Distributed Bank](../README.md).
 
 ```
 browser  ->  bank-web-client (index.jsp)  --SOAP-->  bank-web-service  --TCP :8000-->  bank-tcp server
 ```
 
-## Needs
+## Features
+
+- Five operations: balance, deposit, withdraw, transfer and history
+- The reply of the TCP server is returned unchanged
+- Retries with the same request id when the TCP server cannot be reached
+- Keeps no balances of its own
+
+## Requirements
 
 - NetBeans
 - GlassFish 4.1.2, registered in NetBeans, running on **JDK 1.8** (newer JDKs do not work with it)
 - A NetBeans Java platform named **JDK_1.8** (*Tools > Java Platforms*)
 - Ports 8000 and 8080 free
 
-## How to run (in this order)
+## How to run
 
 1. **TCP server:** open `bank-tcp`, *Run Project* (F6), press **Start**.
 2. **GlassFish:** *Services* tab > *Servers* > the GlassFish 4.1.2 server > *Start*.
@@ -52,7 +64,7 @@ unchanged. Because the server stores replies by requestId, a request that was
 already run is not run again. After the last try the reply is
 `ERR server unavailable`.
 
-## Assumptions and limits
+## Limitations
 
 - Everything runs on one computer (`localhost`).
 - One TCP connection per try; the server log shows the teller name `web`.
@@ -65,7 +77,7 @@ already run is not run again. After the last try the reply is
 - Going back to an old page and submitting its form again also reuses its id: the
   earlier reply is shown and nothing is executed. Use *Refresh balances* for a new
   page.
-- With the TCP server off, a page takes about ten seconds because of the retries.
+- With the TCP server off, a page takes about 11 seconds because of the retries.
 - No timeout is set on the socket: if the TCP server accepts but never answers,
   the web request waits.
 - No login or security; this is a course exercise.

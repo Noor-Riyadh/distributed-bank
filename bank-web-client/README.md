@@ -1,7 +1,11 @@
 # Bank Web Client
 
+![Java 8](https://img.shields.io/badge/Java-8-orange)
+![NetBeans Ant](https://img.shields.io/badge/NetBeans-Ant-blue)
+![GlassFish 4.1.2](https://img.shields.io/badge/GlassFish-4.1.2-teal)
+
 The web page of the bank project (`web/index.jsp`). It calls `bank-web-service`
-through generated JAX-WS stubs.
+through generated JAX-WS stubs. Part of [Distributed Bank](../README.md).
 
 ## Features
 
@@ -11,6 +15,8 @@ through generated JAX-WS stubs.
 - Layout that adapts to narrow screens
 
 ## How to run
+
+Needs JDK 1.8, NetBeans and GlassFish 4.1.2.
 
 1. Start the `bank-tcp` server (port 8000).
 2. Start GlassFish 4.1.2 on JDK 1.8.
@@ -29,7 +35,7 @@ The setup details are in the [bank-web-service README](../bank-web-service/READM
 | Fill in **Transfer** and send | Green reply with the source balance; the table changes |
 | **Show history** | The changes of that account |
 | Reload the page after a deposit and confirm resending | Same reply, no second deposit, `DUPLICATE` in the server log |
-| Stop the TCP server and send anything | After a few seconds: amber *Bank server unavailable* |
+| Stop the TCP server and send anything | After about 11 seconds: amber *Bank server unavailable* |
 
 ## Request ids
 
