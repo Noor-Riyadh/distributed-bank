@@ -68,33 +68,38 @@ public class clientHandler extends Thread {
     /** Handles one request, writes its log line and returns its reply. */
     private String process(String msg) {
         Request r = RequestParser.parse(msg);
-        String reply = null;
-        boolean duplicate = false;
 
-        if (r.hasId) {
-            reply = cache.findOrReserve(r.id);
+        // without a readable id there is nothing to remember
+        if (!r.hasId) {
+            String reply = run(r);
+            logger.log(teller, r, reply, false);
+            return reply;
         }
 
-        if (reply != null) {
-            duplicate = true;
-        } else {
-            if (r.error != null) {
-                reply = "ERR " + r.error;
-            } else {
-                try {
-                    reply = bank.execute(r);
-                } catch (Exception ex) {
-                    Logger.getLogger(clientHandler.class.getName()).log(Level.SEVERE, null, ex);
-                    reply = "ERR internal error";
-                }
+        ReplyEntry entry = cache.entry(r.id);
+        // only one thread at a time for this id (Task 3.A)
+        synchronized (entry) {
+            boolean duplicate = true;
+            if (entry.reply == null) {
+                duplicate = false;
+                entry.reply = run(r);
             }
-            if (r.hasId) {
-                cache.save(r.id, reply);
-            }
+            // logged inside the lock: the first line comes before its duplicates
+            logger.log(teller, r, entry.reply, duplicate);
+            return entry.reply;
         }
+    }
 
-        logger.log(teller, r, reply, duplicate);
-        return reply;
+    private String run(Request r) {
+        if (r.error != null) {
+            return "ERR " + r.error;
+        }
+        try {
+            return bank.execute(r);
+        } catch (Exception ex) {
+            Logger.getLogger(clientHandler.class.getName()).log(Level.SEVERE, null, ex);
+            return "ERR internal error";
+        }
     }
 
     public void close() {
