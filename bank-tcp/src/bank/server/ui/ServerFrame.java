@@ -243,6 +243,16 @@ public class ServerFrame extends JFrame implements LogListener {
     }
 
     @Override
+    public void logFileFailed(String line) {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                Theme.append(log, "WARNING: not saved to transactions.log: " + line, Theme.RED);
+            }
+        });
+    }
+
+    @Override
     public void tellersChanged(int count) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override

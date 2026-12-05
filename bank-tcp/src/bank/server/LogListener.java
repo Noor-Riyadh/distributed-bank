@@ -8,5 +8,8 @@ public interface LogListener {
 
     void lineLogged(String line, String reply, boolean duplicate);
 
+    /** A line was shown on screen but could not be written to the file. */
+    void logFileFailed(String line);
+
     void tellersChanged(int count);
 }

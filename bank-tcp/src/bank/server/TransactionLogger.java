@@ -32,17 +32,30 @@ public class TransactionLogger {
                 + " | " + r.target + " | " + r.amountText + " | " + result;
 
         System.out.println(line);
+        boolean saved = save(line);
 
+        if (listener != null) {
+            listener.lineLogged(line, reply, duplicate);
+            if (!saved) {
+                listener.logFileFailed(line);
+            }
+        }
+    }
+
+    private boolean save(String line) {
+        boolean saved = false;
         try {
             PrintWriter file = new PrintWriter(new FileWriter("transactions.log", true));
             file.println(line);
+            // PrintWriter never throws on a failed write, it only remembers it
+            saved = !file.checkError();
             file.close();
         } catch (IOException ex) {
             Logger.getLogger(TransactionLogger.class.getName()).log(Level.SEVERE, null, ex);
         }
-
-        if (listener != null) {
-            listener.lineLogged(line, reply, duplicate);
+        if (!saved) {
+            System.out.println("WARNING: the line above was NOT saved to transactions.log");
         }
+        return saved;
     }
 }
