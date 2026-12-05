@@ -1,26 +1,16 @@
-# Bank Web Service (web part)
+# Bank Web Service
 
-Bank project web part, CS418 / CSC423 Parallel & Distributed Processing, Fall 2026.
-
-Two NetBeans web applications that sit in front of the TCP server in `bank-tcp`:
+SOAP (JAX-WS) web service of the bank project. It keeps no balances: it sends each
+operation to the `bank-tcp` server as a teller (`HELLO web`, then one `REQ`
+message) and returns the one reply unchanged.
 
 ```
 browser  ->  bank-web-client (index.jsp)  --SOAP-->  bank-web-service  --TCP :8000-->  bank-tcp server
 ```
 
-The web service keeps no balances. It sends each operation to the TCP server as a
-teller (`HELLO web`, then one `REQ` message) and returns the one reply unchanged.
-
-## Authors
-
-| Name | Student ID | Parts |
-|---|---|---|
-| Noor Riyadh | TODO: ID | Web service, web client, UI |
-| TODO: name | TODO: ID | Web retry (Task 3.B), TCP tasks 2.B, 2.C, 3.A, 3.B |
-
 ## Needs
 
-- NetBeans with the three folders `bank-tcp`, `bank-web-service`, `bank-web-client`
+- NetBeans
 - GlassFish 4.1.2, registered in NetBeans, running on **JDK 1.8** (newer JDKs do not work with it)
 - A NetBeans Java platform named **JDK_1.8** (*Tools > Java Platforms*)
 - Ports 8000 and 8080 free
@@ -54,8 +44,16 @@ right-click *Web Service References > bankService > Refresh*.
 Every operation returns a `String`: `OK <value>` or `ERR <reason>`. If the TCP
 server cannot be reached it returns `ERR server unavailable`.
 
-The page shows green for `OK`, red for `ERR`, and amber for warnings (not
-implemented yet, server or service unavailable, input that is not a whole number).
+## Status
+
+The five operations are forwarded to the TCP server. `TRANSFER` and `HISTORY`
+reply `ERR not implemented yet`: those and the reply cache and reconnect (2.B,
+2.C, 3.A, 3.B) are still marked as TODO stubs in `bank-tcp` and will be
+implemented next. The web retry (`retry` in
+`src/java/serverPackage/bankService.java`) is also a TODO stub.
+
+The reply cache (3.A) comes before the web retry, otherwise a retry can run a
+request twice.
 
 ## Assumptions and limits
 
@@ -64,33 +62,21 @@ implemented yet, server or service unavailable, input that is not a whole number
 - The page makes a request id from `System.currentTimeMillis()`.
 - The accounts table uses three `BALANCE` requests (1001, 1002, 1003), so each
   page load adds three lines to the server log.
-- Reloading the page after a form resends the same request id. **Until Task 3.A is
-  done, the operation runs again** (a reloaded deposit adds the money twice).
+- Reloading the page after a form resends the same request id. **Until the reply
+  cache is done, the operation runs again** (a reloaded deposit adds the money
+  twice).
 - No timeout is set on the socket: if the TCP server accepts but never answers,
   the web request waits.
 - No login or security; this is a course exercise.
-- `bank-web-client/build.xml` overrides the stub generation step so that it uses
-  `wsimport` from JDK_1.8. The generated step fails when NetBeans runs on JDK 24.
-
-## Left for the teammate
-
-| Item | Where |
-|---|---|
-| 3.B Web retry / resend | `retry` in `src/java/serverPackage/bankService.java` (`TODO (TEAMMATE`) |
-| 2.B, 2.C, 3.A, 3.B | `bank-tcp` (see its README) |
-
-`TRANSFER` and `HISTORY` show `ERR not implemented yet` until the TCP side is
-done; the web part needs no change for them.
-
-Do 3.A before the web retry, otherwise a retry can run a request twice.
 
 ## Screenshots
 
-TODO: add `docs/screenshots/web.png`
+Images go in `docs/screenshots/`.
 
 ## Techniques used and where they come from
 
-Non-UI code only. File paths are in the course lab folder.
+Non-UI code only. File paths are in the course lab folder (not part of this
+repository).
 
 | Technique | Lab file |
 |---|---|
@@ -115,5 +101,5 @@ Non-UI code only. File paths are in the course lab folder.
 | `String.split` | Read the status and balance from a reply |
 | `System.currentTimeMillis` | New request ids |
 | `boolean`, `else`, `null` checks, array literal `{...}` | Basic Java the lab code happens not to use |
-| Ant target in `build.xml` (`exec` of `wsimport`) | Build setting, not program code |
+| Ant target in `bank-web-client/build.xml` (`exec` of `wsimport`) | Build setting, not program code |
 | HTML / CSS | User interface |

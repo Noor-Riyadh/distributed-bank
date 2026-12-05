@@ -1,0 +1,19 @@
+# Build output
+build/
+dist/
+*.class
+*.jar
+*.war
+
+# Machine-specific NetBeans settings
+nbproject/private/
+
+# Logs and server folders
+*.log
+glassfish*/
+
+# IDE and system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

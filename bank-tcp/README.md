@@ -4,14 +4,11 @@ Project Part 1, CS418 / CSC423 Parallel & Distributed Processing, Fall 2026.
 
 Tellers connect over TCP to a server that keeps the balances of all accounts.
 
-## Authors
-
-| Name | Student ID | Parts |
-|---|---|---|
-| Noor Riyadh | TODO: ID | Tasks 1.A, 1.B, 2.A, 4.A, protocol, console teller, Swing UI |
-| TODO: name | TODO: ID | Tasks 2.B, 2.C, 3.A, 3.B and their tests |
-
 ## Status
+
+Connection handling, BALANCE, DEPOSIT, WITHDRAW and logging work. TRANSFER,
+HISTORY, the reply cache and reconnect (2.B, 2.C, 3.A, 3.B) are still marked as
+TODO stubs and will be implemented next.
 
 | Task | What | Status |
 |---|---|---|
@@ -129,9 +126,9 @@ Columns: time, teller, id, command, account (`from>to` for a transfer), amount
 - **UI:** network calls run in separate threads; screen updates go through
   `SwingUtilities.invokeLater`.
 
-## For the teammate
+## Remaining work
 
-Search for `TODO (TEAMMATE`. The comments explain each step.
+Search the source for `TODO (`. The comments explain each step.
 
 | Task | Where |
 |---|---|
@@ -159,12 +156,6 @@ must be free. It checks:
 - `HELLO` is optional
 
 It ends with `ALL TESTS PASSED`.
-
-## Screenshots
-
-TODO: add `docs/screenshots/server.png`
-
-TODO: add `docs/screenshots/teller.png`
 
 ## Techniques used and where they come from
 
