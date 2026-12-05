@@ -54,8 +54,18 @@ public class bankService {
         return sendToBank("REQ " + id + " HISTORY " + account + " " + count);
     }
 
-    /** Connects to the TCP server, sends one request and reads its one reply. */
+    /** Sends one request to the TCP server, trying again if that fails. */
     private String sendToBank(String request) {
+        try {
+            return exchange(request);
+        } catch (IOException ex) {
+            Logger.getLogger(bankService.class.getName()).log(Level.SEVERE, null, ex);
+            return retry(request);
+        }
+    }
+
+    /** Connects to the TCP server, sends one request and reads its one reply. */
+    private String exchange(String request) throws IOException {
         Socket s = null;
         try {
             s = new Socket("localhost", 8000);
@@ -66,9 +76,6 @@ public class bankService {
             send.writeUTF(request);
             send.flush();
             return receive.readUTF();
-        } catch (IOException ex) {
-            Logger.getLogger(bankService.class.getName()).log(Level.SEVERE, null, ex);
-            return retry(request);
         } finally {
             if (s != null) {
                 try {
@@ -80,16 +87,23 @@ public class bankService {
         }
     }
 
+    /**
+     * Tries a few more times (Task 3.B). The request is sent unchanged, so it
+     * keeps its requestId: if the server had already run it and only the reply
+     * was lost, the stored reply comes back and nothing runs twice.
+     */
     private String retry(String request) {
-        // TODO (TEAMMATE, Task 3.B): called when the connection to the TCP
-        // server fails or drops before the reply arrives.
-        //  1. Try again a few times: open a new Socket, send "HELLO web" and
-        //     then "request" WITHOUT changing it, so it keeps the same
-        //     requestId (loop with try/catch and Thread.sleep, as in lab3).
-        //  2. Return the reply as soon as one arrives.
-        //  3. If every try fails, return "ERR server unavailable".
-        //  Needs Task 3.A first: if the request was already executed and only
-        //  the reply was lost, a retry without the reply cache runs it twice.
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            try {
+                Thread.sleep(500);
+                return exchange(request);
+            } catch (IOException ex) {
+                System.out.println("Retry " + attempt + " failed: " + ex.getMessage());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
         return "ERR server unavailable";
     }
 }

@@ -59,8 +59,8 @@
     }
 
     // New request ids for this page. Reloading a submitted form sends the same
-    // id again, which the reply cache (Task 3.A) will recognise.
-    long base = System.currentTimeMillis() * 10;
+    // id again, and the server returns the stored reply instead of running it.
+    long base = webPackage.RequestIds.next();
 %>
 <!DOCTYPE html>
 <html lang="en">
@@ -90,10 +90,6 @@
                         kind = "ok";
                         title = "Request completed";
                     }
-                    if (reply.equals("ERR not implemented yet")) {
-                        kind = "warn";
-                        title = "Not available yet";
-                    }
                     if (reply.equals("ERR server unavailable")) {
                         kind = "warn";
                         title = "Bank server unavailable";
@@ -115,8 +111,16 @@
                             try {
                                 serverpackage.BankService_Service service = new serverpackage.BankService_Service();
                                 serverpackage.BankService port = service.getBankServicePort();
+                                String answer = "";
+                                // the form above has just found the server off
+                                if (reply != null && reply.equals("ERR server unavailable")) {
+                                    answer = reply;
+                                }
                                 for (int i = 0; i < accounts.length; i++) {
-                                    String answer = port.balance(base + 6 + i, accounts[i]);
+                                    // do not wait three times for a server that is off
+                                    if (!answer.equals("ERR server unavailable")) {
+                                        answer = port.balance(base + 6 + i, accounts[i]);
+                                    }
                                     if (answer.split(" ")[0].equals("OK")) {
                                         out.println("<tr><td>" + accounts[i] + "</td><td class=\"money\">"
                                                 + answer.split(" ")[1] + "</td></tr>");
