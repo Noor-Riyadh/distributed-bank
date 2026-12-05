@@ -9,6 +9,7 @@ dist/
 nbproject/private/
 
 # Logs and server folders
+transactions.log
 *.log
 glassfish*/
 
@@ -17,3 +18,6 @@ glassfish*/
 .vscode/
 .DS_Store
 Thumbs.db
+desktop.ini
+*~
+*.swp
