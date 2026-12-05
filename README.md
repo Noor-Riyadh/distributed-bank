@@ -43,6 +43,10 @@ Every request gets one reply: `OK <value>` or `ERR <reason>`. Details are in the
 
 - One thread per teller connection
 - Balance, deposit and withdraw, with balances that never go negative
+- All-or-nothing transfers with both accounts locked in a fixed order
+- History of the latest changes of each account
+- Replies stored by request id, so a repeated request changes nothing
+- Tellers and the web service reconnect or retry with the same request id
 - One log line per request, on screen and in `transactions.log`
 - Desktop (Swing), console and web ways to send requests
 
@@ -62,13 +66,28 @@ Java 8 or newer.
 For desktop tellers only step 1 is needed, then run
 `bank-tcp/src/bank/client/ui/TellerFrame.java`.
 
+## Concurrency design
+
+- One thread per connection.
+- One lock per account; a transfer takes two, lower account number first.
+- One lock per request id: a duplicate waits for the original and then reads its
+  stored reply.
+
+More in the [bank-tcp README](bank-tcp/README.md#design).
+
 ## Tests
 
-In `bank-tcp`, right-click `test/bank/ServerCoreTest.java` > *Run File*. Port 8765
-must be free. It ends with `ALL TESTS PASSED`.
+In `bank-tcp`, right-click `test/bank/ServerCoreTest.java` > *Run File*. Ports
+8765 to 8772 must be free. It covers simultaneous withdrawals and transfers,
+history, the project sheet's example, repeated ids, dropped connections and
+several tellers at once, and ends with `ALL TESTS PASSED`. The
+[test table](bank-tcp/README.md#tests) lists each check.
 
-## Status
+The web page is checked by hand: see the
+[web client README](bank-web-client/README.md#trying-it).
 
-TRANSFER, HISTORY, the reply cache and reconnect in the TCP server (2.B, 2.C,
-3.A, 3.B) are still marked as TODO stubs and will be implemented next. TRANSFER
-and HISTORY reply `ERR not implemented yet`. The web service retry is also a stub.
+## Techniques
+
+Each part lists the course lab its techniques come from:
+[TCP](bank-tcp/README.md#techniques-used-and-where-they-come-from),
+[web](bank-web-service/README.md#techniques-used-and-where-they-come-from).

@@ -44,27 +44,28 @@ right-click *Web Service References > bankService > Refresh*.
 Every operation returns a `String`: `OK <value>` or `ERR <reason>`. If the TCP
 server cannot be reached it returns `ERR server unavailable`.
 
-## Status
+## Retry
 
-The five operations are forwarded to the TCP server. `TRANSFER` and `HISTORY`
-reply `ERR not implemented yet`: those and the reply cache and reconnect (2.B,
-2.C, 3.A, 3.B) are still marked as TODO stubs in `bank-tcp` and will be
-implemented next. The web retry (`retry` in
-`src/java/serverPackage/bankService.java`) is also a TODO stub.
-
-The reply cache (3.A) comes before the web retry, otherwise a retry can run a
-request twice.
+If the TCP server cannot be reached, or the connection drops before the reply,
+the service tries three more times, half a second apart, with the same request
+unchanged. Because the server stores replies by requestId, a request that was
+already run is not run again. After the last try the reply is
+`ERR server unavailable`.
 
 ## Assumptions and limits
 
 - Everything runs on one computer (`localhost`).
-- One TCP connection per operation; the server log shows the teller name `web`.
-- The page makes a request id from `System.currentTimeMillis()`.
-- The accounts table uses three `BALANCE` requests (1001, 1002, 1003), so each
-  page load adds three lines to the server log.
-- Reloading the page after a form resends the same request id. **Until the reply
-  cache is done, the operation runs again** (a reloaded deposit adds the money
-  twice).
+- One TCP connection per try; the server log shows the teller name `web`.
+- The page takes request ids from `webPackage.RequestIds`, which never gives the
+  same number twice.
+- The accounts table uses `BALANCE` requests for 1001, 1002 and 1003, so each page
+  load adds three lines to the server log.
+- Reloading the page after a form sends the same request id again: the server
+  logs `DUPLICATE` and nothing is executed twice.
+- Going back to an old page and submitting its form again also reuses its id: the
+  earlier reply is shown and nothing is executed. Use *Refresh balances* for a new
+  page.
+- With the TCP server off, a page takes about ten seconds because of the retries.
 - No timeout is set on the socket: if the TCP server accepts but never answers,
   the web request waits.
 - No login or security; this is a course exercise.
@@ -86,9 +87,11 @@ repository).
 | `Socket`, `getInputStream`, `getOutputStream`, `close` | `lab1/client.java`, `lab3` |
 | `DataInputStream`, `DataOutputStream`, `flush` | `lab1`, `lab3` |
 | `writeUTF`, `readUTF` | `app22`, `lab3` |
-| `finally` | `lab3/server.java` |
+| `finally`, `throws` | `lab3/server.java`, `RMI6` |
 | `Logger.getLogger(...).log(Level.SEVERE, ...)` | `lab1`, `app22`, `Udp` |
 | Private helper method | `RMI6` |
+| `Thread.sleep`, `InterruptedException`, `Thread.currentThread().interrupt()` | `lab3/server.java` |
+| `static` fields and methods, `synchronized` methods | `lab3/server.java`, `RMI6/TopicManagerImpl.java` |
 | `String.equals`, indexed `for` loop | `RMI6/TopicManagerImpl.java` |
 | Array `.length` | `Udp/client.java` |
 

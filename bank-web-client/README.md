@@ -6,7 +6,7 @@ through generated JAX-WS stubs.
 ## Features
 
 - A table with the balances of accounts 1001, 1002 and 1003
-- Forms for balance, deposit, withdraw, transfer and history
+- Forms for balance, deposit, withdraw, transfer and history, all end to end
 - Replies in green (`OK`), red (`ERR`) or amber (warnings), with the raw reply shown
 - Layout that adapts to narrow screens
 
@@ -22,11 +22,19 @@ The setup details are in the [bank-web-service README](../bank-web-service/READM
 `build.xml` overrides the stub generation step so that it uses `wsimport` from the
 **JDK_1.8** platform. The generated step fails when NetBeans runs on JDK 24.
 
-## Status
+## Trying it
 
-TRANSFER and HISTORY show `ERR not implemented yet` until the TCP server parts
-are written. TRANSFER, HISTORY, the reply cache and reconnect (2.B, 2.C, 3.A,
-3.B) are still marked as TODO stubs and will be implemented next.
+| Steps | What to see |
+|---|---|
+| Fill in **Transfer** and send | Green reply with the source balance; the table changes |
+| **Show history** | The changes of that account |
+| Reload the page after a deposit and confirm resending | Same reply, no second deposit, `DUPLICATE` in the server log |
+| Stop the TCP server and send anything | After a few seconds: amber *Bank server unavailable* |
+
+## Request ids
+
+`webPackage.RequestIds` gives every page its own ids. The technique table for the
+web code is in the [bank-web-service README](../bank-web-service/README.md).
 
 ## Screenshots
 
