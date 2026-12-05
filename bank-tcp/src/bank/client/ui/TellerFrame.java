@@ -1,6 +1,7 @@
 package bank.client.ui;
 
 import bank.client.TellerConnection;
+import bank.common.RequestIds;
 import bank.common.RequestParser;
 import bank.ui.Theme;
 import java.awt.BorderLayout;
@@ -29,17 +30,20 @@ public class TellerFrame extends JFrame {
 
     private TellerConnection connection = new TellerConnection();
     private boolean busy = false;
+    private boolean reconnecting = false;
 
     private JTextField hostField = Theme.field("localhost", 12);
     private JTextField portField = Theme.field("8000", 6);
-    private JTextField nameField = Theme.field("", 10);
+    // a name is kept after reconnecting, so every window starts with one
+    private JTextField nameField = Theme.field("desk-" + (System.currentTimeMillis() % 1000), 10);
     private JButton connectButton = Theme.button("Connect");
     private JButton disconnectButton = Theme.secondaryButton("Disconnect");
     private JLabel status = Theme.status();
 
     private JComboBox<String> operation = new JComboBox<>(
             new String[]{"BALANCE", "DEPOSIT", "WITHDRAW", "TRANSFER", "HISTORY"});
-    private JTextField idField = Theme.field("101", 14);
+    // ids are global: each window starts from its own number
+    private JTextField idField = Theme.field("" + RequestIds.firstId(), 16);
     private JTextField accountField = Theme.field("1001", 14);
     private JTextField toField = Theme.field("1002", 14);
     private JTextField amountField = Theme.field("100", 14);
@@ -50,6 +54,7 @@ public class TellerFrame extends JFrame {
     private JLabel countLabel = Theme.label("Count");
     private JButton sendButton = Theme.button("Send");
     private JButton resendButton = Theme.secondaryButton("Resend last request");
+    private JButton dropButton = Theme.secondaryButton("Simulate dropped connection");
     private JTextPane console = Theme.console();
 
     public TellerFrame() {
@@ -94,13 +99,22 @@ public class TellerFrame extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 String request = buildRequest();
                 nextId();
-                send(request, false);
+                send(request, false, false);
             }
         });
         resendButton.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                send(connection.getLastRequest(), true);
+                send(connection.getLastRequest(), true, false);
+            }
+        });
+
+        dropButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                String request = buildRequest();
+                nextId();
+                send(request, false, true);
             }
         });
 
@@ -118,7 +132,7 @@ public class TellerFrame extends JFrame {
         row.add(hostField);
         row.add(Theme.label("Port"));
         row.add(portField);
-        row.add(Theme.label("Name (optional)"));
+        row.add(Theme.label("Name"));
         row.add(nameField);
         row.add(connectButton);
         row.add(disconnectButton);
@@ -139,12 +153,13 @@ public class TellerFrame extends JFrame {
         addRow(form, 5, countLabel, countField);
         addRow(form, 6, null, sendButton);
         addRow(form, 7, null, resendButton);
+        addRow(form, 8, null, dropButton);
 
         // keeps the rows at the top of the card
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         top.add(form, BorderLayout.NORTH);
-        top.setPreferredSize(new Dimension(300, 100));
+        top.setPreferredSize(new Dimension(340, 100));
         return Theme.card("Request", top);
     }
 
@@ -224,8 +239,8 @@ public class TellerFrame extends JFrame {
             Theme.append(console, "Port must be a number from 1 to 65535", Theme.RED);
             return;
         }
-        if (!name.equals("") && !RequestParser.isOneWord(name)) {
-            Theme.append(console, "The teller name must be one word", Theme.RED);
+        if (!name.equals("") && !RequestParser.isValidName(name)) {
+            Theme.append(console, "The teller name must be one word without |", Theme.RED);
             return;
         }
         int port = (int) number;
@@ -249,7 +264,7 @@ public class TellerFrame extends JFrame {
         }.start();
     }
 
-    private void send(String request, boolean resent) {
+    private void send(String request, boolean resent, boolean drop) {
         if (request == null) {
             Theme.append(console, "Nothing to resend", Theme.MUTED);
             return;
@@ -266,19 +281,36 @@ public class TellerFrame extends JFrame {
             @Override
             public void run() {
                 try {
-                    String reply = connection.send(request);
+                    String reply;
+                    if (drop) {
+                        reply = connection.sendAndDrop(request);
+                    } else {
+                        reply = connection.send(request);
+                    }
                     finish(reply, replyColor(reply));
                 } catch (IOException ex) {
                     if (connection.isClosedByUser()) {
                         finish("No reply: disconnected", Theme.RED);
                     } else {
-                        append("Connection lost", Theme.RED);
+                        showReconnecting();
                         String reply = connection.reconnectAndResend();
                         finish(reply, replyColor(reply));
                     }
                 }
             }
         }.start();
+    }
+
+    private void showReconnecting() {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                reconnecting = true;
+                Theme.append(console, "Connection lost: reconnecting and sending the same request again",
+                        Theme.AMBER);
+                showState();
+            }
+        });
     }
 
     private Color replyColor(String reply) {
@@ -288,14 +320,6 @@ public class TellerFrame extends JFrame {
         return Theme.RED;
     }
 
-    private void append(String message, Color color) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                Theme.append(console, message, color);
-            }
-        });
-    }
 
     /** Called by a network thread when its work is done. */
     private void finish(String message, Color color) {
@@ -304,6 +328,7 @@ public class TellerFrame extends JFrame {
             public void run() {
                 Theme.append(console, message, color);
                 busy = false;
+                reconnecting = false;
                 showState();
             }
         });
@@ -311,7 +336,9 @@ public class TellerFrame extends JFrame {
 
     private void showState() {
         boolean connected = connection.isConnected();
-        if (connected) {
+        if (reconnecting && !connection.isClosedByUser()) {
+            Theme.setStatus(status, "Reconnecting...", Theme.AMBER);
+        } else if (connected) {
             Theme.setStatus(status, "Connected", Theme.GREEN);
         } else {
             Theme.setStatus(status, "Disconnected", Theme.RED);
@@ -320,9 +347,12 @@ public class TellerFrame extends JFrame {
         portField.setEnabled(!connected && !busy);
         nameField.setEnabled(!connected && !busy);
         connectButton.setEnabled(!connected && !busy);
-        disconnectButton.setEnabled(connected);
+        // also usable while reconnecting, to give up
+        disconnectButton.setEnabled(connected || reconnecting);
         sendButton.setEnabled(connected && !busy);
         resendButton.setEnabled(connected && !busy);
+        dropButton.setEnabled(connected && !busy);
+        dropButton.setToolTipText("Sends the request, then cuts the line before the reply arrives");
     }
 
     public static void main(String[] args) {

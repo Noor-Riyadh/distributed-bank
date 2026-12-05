@@ -12,11 +12,13 @@ import java.net.Socket;
  */
 public class TellerConnection {
 
-    private Socket socket;
+    private static final int TRIES = 5;
+    private static final int PAUSE = 1000;
+
+    private ConnectionState state = new ConnectionState();
     private DataOutputStream sendtoServer;
     private DataInputStream receiveFromServer;
-    private boolean connected = false;
-    private boolean closedByUser = false;
+    private boolean dropNextReply = false;
 
     // kept so that the last request can be sent again with the same id
     private String lastRequest = null;
@@ -29,18 +31,25 @@ public class TellerConnection {
         this.host = host;
         this.port = port;
         this.name = name;
-        closedByUser = false;
+        state.start();
+        open();
+    }
 
-        socket = new Socket(host, port);
+    /** Opens a socket and says HELLO. Also used when reconnecting. */
+    private void open() throws IOException {
+        Socket socket = new Socket(host, port);
+        if (!state.attach(socket)) {
+            socket.close();
+            throw new IOException("disconnected by the user");
+        }
         sendtoServer = new DataOutputStream(socket.getOutputStream());
         receiveFromServer = new DataInputStream(socket.getInputStream());
 
         // HELLO gets no reply, so only send a name the server will accept
-        if (RequestParser.isOneWord(name)) {
+        if (RequestParser.isValidName(name)) {
             sendtoServer.writeUTF("HELLO " + name);
             sendtoServer.flush();
         }
-        connected = true;
     }
 
     /** Sends one request and waits for its one reply. */
@@ -50,49 +59,69 @@ public class TellerConnection {
         try {
             sendtoServer.writeUTF(request);
             sendtoServer.flush();
+            if (dropNextReply) {
+                // for the demonstration: cut the line before the reply is read
+                dropNextReply = false;
+                state.drop();
+            }
             String reply = receiveFromServer.readUTF();
             answered = true;
             return reply;
         } finally {
             // an exception got us here: the connection is not usable any more
             if (!answered) {
-                connected = false;
+                state.drop();
             }
         }
     }
 
-    public String reconnectAndResend() {
-        // TODO (TEAMMATE, Task 3.B): called after the connection drops.
-        //  1. close the old socket, then try connect(host, port, name) again a few
-        //     times, with Thread.sleep between tries (try/catch and Thread.sleep
-        //     as in lab3).
-        //  2. After reconnecting, send lastRequest again WITHOUT changing it, so
-        //     it keeps the same requestId, and return the reply.
-        //  3. If every try fails, return "ERR could not reconnect".
-        //  Stop retrying if isClosedByUser() becomes true (note that connect()
-        //  sets it back to false).
-        //  The console client and the teller window already call this method.
-        return "ERR not implemented yet";
+    /**
+     * Like send, but the connection is closed after the request has left and
+     * before the reply is read, so the caller gets an IOException.
+     */
+    public synchronized String sendAndDrop(String request) throws IOException {
+        dropNextReply = true;
+        return send(request);
+    }
+
+    /**
+     * Called after the connection drops (Task 3.B). Reconnects and sends the
+     * last request again, unchanged, so it keeps the same requestId. The server
+     * runs it only if it has not run it before.
+     */
+    public synchronized String reconnectAndResend() {
+        if (lastRequest == null) {
+            return "ERR could not reconnect";
+        }
+        for (int attempt = 1; attempt <= TRIES; attempt++) {
+            if (state.isClosedByUser()) {
+                break;
+            }
+            try {
+                Thread.sleep(PAUSE);
+                state.drop();
+                open();
+                return send(lastRequest);
+            } catch (IOException ex) {
+                System.out.println("Reconnect try " + attempt + " failed: " + ex.getMessage());
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return "ERR could not reconnect";
     }
 
     public void close() {
-        closedByUser = true;
-        connected = false;
-        try {
-            if (socket != null) {
-                socket.close();
-            }
-        } catch (IOException ex) {
-            System.out.println("Error closing socket");
-        }
+        state.close();
     }
 
     public boolean isConnected() {
-        return connected;
+        return state.isConnected();
     }
 
     public boolean isClosedByUser() {
-        return closedByUser;
+        return state.isClosedByUser();
     }
 
     public String getLastRequest() {

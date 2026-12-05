@@ -91,21 +91,23 @@ public class RequestParser {
 
     /**
      * Returns the teller name if the message is "HELLO name", otherwise null.
-     * The name may not contain spaces or line breaks.
+     * See isValidName for the allowed names.
      */
     public static String helloName(String line) {
         String[] words = line.split(" ");
         if (words.length != 2 || !words[0].equals("HELLO")) {
             return null;
         }
-        if (!isOneWord(words[1])) {
+        if (!isValidName(words[1])) {
             return null;
         }
         return words[1];
     }
 
-    public static boolean isOneWord(String name) {
-        return !name.equals("") && isUnchanged(name, " ")
+    /** One word without "|", which separates the columns of the log. */
+    public static boolean isValidName(String name) {
+        // split takes a pattern, in which a plain | has to be written as \\|
+        return !name.equals("") && isUnchanged(name, " ") && isUnchanged(name, "\\|")
                 && isUnchanged(name, "\n") && isUnchanged(name, "\r");
     }
 

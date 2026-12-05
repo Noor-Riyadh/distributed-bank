@@ -1,5 +1,7 @@
 package bank.client;
 
+import bank.common.RequestIds;
+import bank.common.RequestParser;
 import java.io.IOException;
 import java.util.Scanner;
 import java.util.logging.Level;
@@ -17,10 +19,18 @@ public class client {
         try {
             System.out.println("Teller name (press Enter to skip):");
             String name = sc.nextLine();
+            while (!name.equals("") && !RequestParser.isValidName(name)) {
+                System.out.println("A name is one word without | . Try again:");
+                name = sc.nextLine();
+            }
             connection.connect("localhost", 8000, name);
 
-            System.out.println("Connected. Type requests such as: REQ 101 BALANCE 1001");
-            System.out.println("Type resend to send the last request again, exit to quit.");
+            long first = RequestIds.firstId();
+            System.out.println("Connected. Type requests such as: REQ " + first + " BALANCE 1001");
+            System.out.println("Ids are shared by all tellers: use a new id for every new request,");
+            System.out.println("for example counting up from " + first + ".");
+            System.out.println("resend = send the last request again, exit = quit,");
+            System.out.println("drop REQ ... = send the request, then cut the connection.");
 
             while (true) {
                 String line = sc.nextLine();
@@ -37,9 +47,14 @@ public class client {
                 }
 
                 try {
-                    System.out.println(connection.send(line));
+                    if (line.split(" ")[0].equals("drop")) {
+                        // "drop REQ 7 ..." -> "REQ 7 ..."
+                        System.out.println(connection.sendAndDrop(withoutFirstWord(line)));
+                    } else {
+                        System.out.println(connection.send(line));
+                    }
                 } catch (IOException ex) {
-                    System.out.println("Connection lost: " + ex.getMessage());
+                    System.out.println("Connection lost, reconnecting...");
                     System.out.println(connection.reconnectAndResend());
                     if (!connection.isConnected()) {
                         break;
@@ -52,5 +67,17 @@ public class client {
 
         connection.close();
         sc.close();
+    }
+
+    private static String withoutFirstWord(String line) {
+        String[] words = line.split(" ");
+        String rest = "";
+        for (int i = 1; i < words.length; i++) {
+            if (i > 1) {
+                rest = rest + " ";
+            }
+            rest = rest + words[i];
+        }
+        return rest;
     }
 }
