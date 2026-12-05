@@ -202,7 +202,53 @@ to 8772 must be free. It takes about half a minute and ends with
 
 ## Screenshots
 
-Images go in `docs/screenshots/`.
+### Server window
+
+Running, with the accounts table and the live log.
+
+![Running, with the accounts table and the live log.](docs/screenshots/server-running.png)
+
+A refused request is shown in red.
+
+![A refused request is shown in red.](docs/screenshots/server-error.png)
+
+A repeated request id: amber DUPLICATE line, balances unchanged.
+
+![A repeated request id: amber DUPLICATE line, balances unchanged.](docs/screenshots/server-duplicate.png)
+
+### Teller window
+
+Connected, with a BALANCE reply.
+
+![Connected, with a BALANCE reply.](docs/screenshots/teller-balance.png)
+
+A deposit and a withdrawal.
+
+![A deposit and a withdrawal.](docs/screenshots/teller-deposit-withdraw.png)
+
+A withdrawal larger than the balance.
+
+![A withdrawal larger than the balance.](docs/screenshots/teller-insufficient-funds.png)
+
+A transfer; the reply is the source balance.
+
+![A transfer; the reply is the source balance.](docs/screenshots/teller-transfer-ok.png)
+
+The history of account 1001.
+
+![The history of account 1001.](docs/screenshots/teller-history.png)
+
+Resending the last request returns the same reply.
+
+![Resending the last request returns the same reply.](docs/screenshots/teller-resend.png)
+
+After a dropped connection the teller reconnects.
+
+![After a dropped connection the teller reconnects.](docs/screenshots/teller-reconnecting.png)
+
+The same request is sent again and the reply arrives.
+
+![The same request is sent again and the reply arrives.](docs/screenshots/teller-reconnected.png)
 
 ## Techniques used and where they come from
 

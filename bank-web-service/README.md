@@ -72,7 +72,9 @@ already run is not run again. After the last try the reply is
 
 ## Screenshots
 
-Images go in `docs/screenshots/`.
+The page of the deployed service.
+
+![The page of the deployed service.](docs/screenshots/service-page.png)
 
 ## Techniques used and where they come from
 

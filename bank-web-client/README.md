@@ -38,4 +38,26 @@ web code is in the [bank-web-service README](../bank-web-service/README.md).
 
 ## Screenshots
 
-Images go in `docs/screenshots/`.
+The page with the accounts table and the five forms.
+
+![The page with the accounts table and the five forms.](docs/screenshots/web-accounts.png)
+
+A successful deposit.
+
+![A successful deposit.](docs/screenshots/web-deposit-ok.png)
+
+A refused withdrawal.
+
+![A refused withdrawal.](docs/screenshots/web-error-insufficient-funds.png)
+
+A transfer from 1001 to 1002.
+
+![A transfer from 1001 to 1002.](docs/screenshots/web-transfer-ok.png)
+
+The history of account 1001.
+
+![The history of account 1001.](docs/screenshots/web-history.png)
+
+Warning when the TCP server is off.
+
+![Warning when the TCP server is off.](docs/screenshots/web-warning-server-unavailable.png)
