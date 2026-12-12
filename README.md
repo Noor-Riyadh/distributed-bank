@@ -245,6 +245,8 @@ three queries, the alert rule and its one-hour window, callbacks without the
 account lock, failing listeners, a restarted monitor and 50 large withdrawals at
 once. It uses ports 8773 to 8778 and 8790.
 
+`test/bank/WindowSizeTest.java` checks the smallest size of the three windows.
+
 The [test table](bank-tcp/README.md#tests) lists each check. The web page is
 checked by hand: see the
 [web client README](bank-web-client/README.md#trying-it).

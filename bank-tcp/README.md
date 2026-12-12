@@ -363,6 +363,13 @@ Right-click `test/bank/MonitorTest.java` > *Run File*. It uses TCP ports 8773 to
 | Failing listeners | The broken one is removed, the others still get alerts; a restarted monitor sees current data |
 | Concurrency | 50 large withdrawals at once: 47 alerts, each count once |
 
+### Window size test
+
+Right-click `test/bank/WindowSizeTest.java` > *Run File*. It checks that the
+teller, server and monitor windows go back to their smallest size. On a scaled
+screen (for example 125%) Windows lets a window be dragged smaller than Java's
+minimum, so the windows restore it when the dragging stops.
+
 ## Screenshots
 
 ### Server window

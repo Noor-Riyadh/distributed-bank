@@ -8,22 +8,28 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.JTextPane;
+import javax.swing.Timer;
 import javax.swing.text.BadLocationException;
 import javax.swing.text.SimpleAttributeSet;
 import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 
-/** Colors, fonts and small building blocks shared by the two windows. */
+/** Colors, fonts and small building blocks shared by the windows. */
 public class Theme {
 
     public static final Color NAVY = new Color(0x0F1E3D);
@@ -47,6 +53,34 @@ public class Theme {
     public static final Font SMALL = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font TITLE = new Font("Segoe UI", Font.BOLD, 20);
     public static final Font MONO = new Font("Consolas", Font.PLAIN, 14);
+
+    /**
+     * Gives a window a smallest size. On a scaled screen (125% and so on)
+     * Windows lets it be dragged smaller than setMinimumSize says, so the size
+     * is put back shortly after the dragging stops. Doing it while the window
+     * is still being dragged leaves the contents and the frame out of step.
+     */
+    public static void keepMinimumSize(final JFrame frame, final int width, final int height) {
+        frame.setMinimumSize(new Dimension(width, height));
+        final Timer settled = new Timer(250, new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                int wide = frame.getWidth();
+                int high = frame.getHeight();
+                if (wide < width || high < height) {
+                    frame.setSize(wide < width ? width : wide, high < height ? height : high);
+                    frame.validate();
+                }
+            }
+        });
+        settled.setRepeats(false);
+        frame.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                settled.restart();
+            }
+        });
+    }
 
     /** Dark header with a title on the left and a component on the right. */
     public static JPanel header(String title, String subtitle, JComponent right) {

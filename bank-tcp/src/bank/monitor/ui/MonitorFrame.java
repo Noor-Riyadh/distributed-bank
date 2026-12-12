@@ -119,7 +119,7 @@ public class MonitorFrame extends JFrame implements AlertSink {
 
         showState();
         // tall enough for the three query buttons
-        setMinimumSize(new Dimension(900, 700));
+        Theme.keepMinimumSize(this, 900, 700);
         setSize(1120, 720);
         setLocationByPlatform(true);
     }

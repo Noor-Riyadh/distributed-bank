@@ -87,7 +87,7 @@ public class ServerFrame extends JFrame implements LogListener {
         showStopped();
         refreshAccounts();
         // tall enough for every row of the accounts table
-        setMinimumSize(new Dimension(900, 600));
+        Theme.keepMinimumSize(this, 900, 600);
         setSize(1120, 640);
         setLocationByPlatform(true);
     }
