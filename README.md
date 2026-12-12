@@ -8,8 +8,8 @@ A small distributed banking system written in Java. A multi-threaded TCP server
 keeps the account balances, and tellers send it requests from desktop windows, a
 console or a web page. The project demonstrates threads (one per connection),
 locking (per account and per request), reliability (stored replies, reconnect and
-resend), the client-server model over sockets, and a SOAP web service in front of
-the same server.
+resend), the client-server model over sockets, remote method calls and callbacks
+(a head office monitor over RMI), and SOAP web services.
 
 ## Screenshots
 
@@ -36,6 +36,19 @@ the same server.
   </tr>
 </table>
 
+### Head office monitor
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-queries.png" width="420" alt="Monitor window with the results of the three queries"><br><em>The three remote calls.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-alert.png" width="420" alt="Monitor window with a live alert"><br><em>An alert arrives by callback.</em></td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="bank-tcp/docs/screenshots/server-alert.png" width="420" alt="Server window with the ALERT line"><br><em>The ALERT line on the server.</em></td>
+    <td valign="top"><img src="bank-tcp/docs/screenshots/monitor-console.png" width="420" alt="Console monitor output"><br><em>Console monitor output.</em></td>
+  </tr>
+</table>
+
 ### Web page and web service
 
 <table>
@@ -59,12 +72,20 @@ More screenshots are in the READMEs of the three projects.
 - Swing windows for the server and the tellers, plus console versions
 - SOAP (JAX-WS) web service that forwards operations to the TCP server
 - JSP web page that calls the web service
+- Head office monitor over RMI: balance, recent log lines and richest accounts
+- Live alerts by RMI callback after more than 3 large withdrawals within an hour
+- Monitor window and console monitor; no polling, and they can be restarted any time
+- Optional SOAP web service of the monitor, built with the JDK only
 
 ## How it works
 
 Only the TCP server holds balances. Tellers talk to it directly over TCP port
 8000. The web page calls the web service, and the web service sends each
 operation to the TCP server as one more teller, named `web` in the log.
+
+The server program also creates an RMI registry and binds a `Monitor` object as
+`bank`. The monitor looks it up, calls it, and registers its own
+`AlertListener` object, which the server calls when there is an alert.
 
 ```mermaid
 flowchart LR
@@ -75,6 +96,9 @@ flowchart LR
     B["Web page"] -->|"HTTP"| J["bank-web-client (JSP)"]
     J -->|"SOAP"| W["bank-web-service"]
     W -->|"TCP 8000"| S
+    M["Head office monitor"] -->|"RMI 1099: queries, register"| S
+    S -.->|"RMI callback: alert()"| M
+    X["Monitor web service (optional)"] -->|"RMI"| S
 ```
 
 ## Protocol
@@ -112,11 +136,22 @@ OK 102:TRANSFER_OUT:-300:700; 104:DEPOSIT:+500:1200
 All replies and error reasons are listed in the
 [bank-tcp README](bank-tcp/README.md#protocol).
 
+### Monitor methods (RMI)
+
+| Method | On | Returns |
+|---|---|---|
+| `double getBalance(String account)` | `Monitor` | The balance |
+| `List<String> getRecentTransactions(int count)` | `Monitor` | The last log lines, oldest first |
+| `List<String> getTopAccounts(int n)` | `Monitor` | `"1001 700.0"`, richest first |
+| `void registerAlert(AlertListener l)` | `Monitor` | |
+| `void unregisterAlert(AlertListener l)` | `Monitor` | |
+| `void alert(String message)` | `AlertListener` | Called by the server |
+
 ## Project structure
 
 ```
 distributed-bank/
-├── bank-tcp/           TCP server, Swing and console tellers, tests
+├── bank-tcp/           TCP server, tellers, head office monitor (RMI), tests
 ├── bank-web-service/   JAX-WS web service that forwards to the TCP server
 └── bank-web-client/    JSP web page that calls the web service
 ```
@@ -134,7 +169,7 @@ Each folder is its own NetBeans (Ant) project with its own README:
 - NetBeans
 - For the web part: GlassFish 4.1.2 registered in NetBeans and running on JDK 1.8,
   and a NetBeans Java platform named **JDK_1.8** (*Tools > Java Platforms*)
-- Free ports: 8000, and 8080 for the web part
+- Free ports: 8000 and 1099, and 8080 for the web parts
 
 ### Run
 
@@ -149,6 +184,18 @@ Each folder is its own NetBeans (Ant) project with its own README:
 
 The desktop tellers need only steps 1 and 2.
 
+### Head office monitor
+
+1. Start the server as in step 1. Its log says the monitor is bound as `bank`.
+2. Right-click `src/bank/monitor/ui/MonitorFrame.java` > *Run File*, press
+   **Connect**. The console version is `src/bank/monitor/monitorClient.java`.
+3. Optional web service: right-click `build.xml` > *Run Target* > *Other Targets*
+   > `web-service`, then open <http://localhost:8080/bankMonitor?wsdl>.
+
+The optional web service and GlassFish both use port 8080, so they cannot run at
+the same time. Port and threshold can be changed, see the
+[bank-tcp README](bank-tcp/README.md#settings).
+
 ### Demo
 
 | Feature | Steps | What to see |
@@ -161,6 +208,9 @@ The desktop tellers need only steps 1 and 2.
 | Reconnect | `DEPOSIT`, **Simulate dropped connection** | *Reconnecting*, then the reply; money added once |
 | Web | Send any form on the web page | Reply shown; server log names the teller `web` |
 | Web, server off | Stop the TCP server, send a form | After about 11 seconds: *Bank server unavailable* |
+| Monitor queries | Press the three buttons in the monitor | Balance, log lines, richest accounts |
+| Alert | Four `WITHDRAW`s of 500 or more from one account | `ALERT` on the monitor and in the server log |
+| Restart the monitor | Close it, change a balance, open it again | It sees the current data |
 
 ## Concurrency design
 
@@ -173,6 +223,9 @@ The desktop tellers need only steps 1 and 2.
 - **Per-request-id lock:** each id has one entry in the reply cache. The thread
   that runs the request holds that entry's lock; a duplicate waits and then reads
   the stored reply.
+- **Alerts:** a large withdrawal is counted while the account lock is held, and
+  the listeners are called only after it is released, each in its own thread. A
+  listener whose call fails is removed.
 
 More in the [bank-tcp README](bank-tcp/README.md#design).
 
@@ -186,6 +239,11 @@ In `bank-tcp`, right-click `test/bank/ServerCoreTest.java` > *Run File*. Ports
 - history, and the example of the project sheet
 - repeated request ids, also sent at the same moment
 - dropped connections, and several tellers at once
+
+`test/bank/MonitorTest.java` covers the monitor over a real RMI registry: the
+three queries, the alert rule and its one-hour window, callbacks without the
+account lock, failing listeners, a restarted monitor and 50 large withdrawals at
+once. It uses ports 8773 to 8778 and 8790.
 
 The [test table](bank-tcp/README.md#tests) lists each check. The web page is
 checked by hand: see the
@@ -206,14 +264,26 @@ which is not part of this repository.
 | `ArrayList`, interfaces | `lab3`, `RMI6` |
 | `@WebService`, `@WebMethod`, `@WebParam` | `serverWeb` |
 | Web service reference, JSP scriptlets | `clientWeb` |
+| `Remote` interfaces, `UnicastRemoteObject` | `rmi` (lab 5), `rmi2`, `RMI6` |
+| `createRegistry`, `rebind`, `getRegistry`, `lookup` | `rmi` (lab 5), `rmi2` |
+| Callback object and listener list | `RMI6` |
 
 A few items are not from the labs, among them `String.split`, `Long.parseLong`,
 the `long` type, `System.currentTimeMillis`, `request.getParameter`, file logging
-with `PrintWriter`, time stamps with `SimpleDateFormat`, and the user interfaces
-(Swing, HTML/CSS). The full lists are in the
+with `PrintWriter`, time stamps with `SimpleDateFormat`, `System.exit`,
+`javax.xml.ws.Endpoint`, and the user interfaces (Swing, HTML/CSS). The full lists are in the
 [TCP](bank-tcp/README.md#techniques-used-and-where-they-come-from) and
 [web](bank-web-service/README.md#techniques-used-and-where-they-come-from)
 READMEs.
+
+## Assumptions
+
+- No settings sheet gave a port or threshold, so RMI port **1099** and threshold
+  **500** are assumed.
+- Only successful `WITHDRAW` requests count as large withdrawals, not transfers.
+- "More than 3" means 4 or more, and every further one alerts again.
+
+The full list is in the [bank-tcp README](bank-tcp/README.md#assumptions).
 
 ## Limitations
 
@@ -226,6 +296,9 @@ READMEs.
 - A teller notices a lost connection only when it next sends something.
 - The web service sets no socket timeout.
 - With the TCP server off, the web page takes about 11 seconds to answer.
+- A monitor does not notice a restarted server program until its next call, and
+  must then connect again to get alerts.
+- Alerts raised while no monitor is connected are not sent later.
 
 ## Course context
 
