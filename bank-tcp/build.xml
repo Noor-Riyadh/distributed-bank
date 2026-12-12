@@ -70,4 +70,21 @@
     nbproject/build-impl.xml file. 
 
     -->
+    <!--
+      Optional web service of the monitor (bank.web). It is not part of the
+      normal build because JAX-WS only exists up to JDK 8. Run it with:
+      right-click build.xml, Run Target, web-service (the server must be up).
+    -->
+    <target name="web-service" depends="init" description="Run the optional monitor web service (JDK 1.8)">
+        <condition property="jdk8.home" value="${platforms.JDK_1.8.home}">
+            <isset property="platforms.JDK_1.8.home"/>
+        </condition>
+        <fail unless="jdk8.home" message="Add a Java platform named JDK_1.8, or pass -Djdk8.home=(JDK 1.8 folder)"/>
+        <mkdir dir="build/web-service"/>
+        <javac srcdir="src" destdir="build/web-service" includes="bank/web/**" fork="true"
+               executable="${jdk8.home}/bin/javac" source="1.8" target="1.8"
+               encoding="UTF-8" includeantruntime="false"/>
+        <java classname="bank.web.MonitorWebService" classpath="build/web-service"
+              fork="true" jvm="${jdk8.home}/bin/java"/>
+    </target>
 </project>
