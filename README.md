@@ -238,8 +238,8 @@ container, stop that program first.
 
 ### Run the bonus monitor web service
 
-With the server program running, right-click `bank-tcp/build.xml` > *Run Target*
-> *Other Targets* > `web-service`, then open
+With the server program running, right-click `bank-tcp/build.xml` > *Run Target* > *Other Targets* >
+`web-service`, then open
 <http://localhost:8080/bankMonitor?wsdl>.
 
 It listens on port 8080 itself, without GlassFish. GlassFish uses the same port,
