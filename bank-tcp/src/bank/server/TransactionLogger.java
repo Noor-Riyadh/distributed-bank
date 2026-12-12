@@ -18,21 +18,25 @@ public class TransactionLogger {
 
     private LogListener listener;
 
-    public TransactionLogger(LogListener listener) {
+    private TransactionList transactions;
+
+    public TransactionLogger(LogListener listener, TransactionList transactions) {
         this.listener = listener;
+        this.transactions = transactions;
     }
 
     public synchronized void log(String teller, Request r, String reply, boolean duplicate) {
-        String time = new SimpleDateFormat("HH:mm:ss").format(new Date());
         String result = reply;
         if (duplicate) {
             result = "DUPLICATE, " + reply;
         }
-        String line = "[" + time + "] " + teller + " | " + r.idText + " | " + r.command
+        String line = time() + teller + " | " + r.idText + " | " + r.command
                 + " | " + r.target + " | " + r.amountText + " | " + result;
 
         System.out.println(line);
         boolean saved = save(line);
+        // the same line for the monitor, in the same order (Part 2, Task 3.A)
+        transactions.add(line);
 
         if (listener != null) {
             listener.lineLogged(line, reply, duplicate);
@@ -40,6 +44,28 @@ public class TransactionLogger {
                 listener.logFileFailed(line);
             }
         }
+    }
+
+    /**
+     * The server's own line about an alert. It goes to the screen and the file,
+     * not to the shared list, which holds the request lines.
+     */
+    public synchronized void alert(String text) {
+        String line = time() + "ALERT " + text;
+        System.out.println(line);
+        boolean saved = save(line);
+
+        if (listener != null) {
+            listener.alertLogged(line);
+            if (!saved) {
+                listener.logFileFailed(line);
+            }
+        }
+    }
+
+    /** "[HH:mm:ss] " */
+    private String time() {
+        return "[" + new SimpleDateFormat("HH:mm:ss").format(new Date()) + "] ";
     }
 
     private boolean save(String line) {

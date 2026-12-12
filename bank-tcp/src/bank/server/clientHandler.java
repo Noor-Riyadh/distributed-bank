@@ -2,6 +2,7 @@ package bank.server;
 
 import bank.common.Request;
 import bank.common.RequestParser;
+import bank.common.Settings;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -77,6 +78,7 @@ public class clientHandler extends Thread {
         }
 
         ReplyEntry entry = cache.entry(r.id);
+        String reply;
         // only one thread at a time for this id (Task 3.A)
         synchronized (entry) {
             boolean duplicate = true;
@@ -86,8 +88,19 @@ public class clientHandler extends Thread {
             }
             // logged inside the lock: the first line comes before its duplicates
             logger.log(teller, r, entry.reply, duplicate);
-            return entry.reply;
+            reply = entry.reply;
         }
+        // here no account lock and no entry lock is held (Part 2, Task 2.B)
+        if (r.largeCount > Settings.LARGE_ALLOWED) {
+            alert(r.account, r.largeCount);
+        }
+        return reply;
+    }
+
+    private void alert(long account, long count) {
+        String what = count + " large withdrawals within 1 hour";
+        logger.alert("account " + account + ": " + what);
+        bank.getAlerts().send("account " + account + " - " + what);
     }
 
     private String run(Request r) {

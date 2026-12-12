@@ -12,4 +12,7 @@ public interface LogListener {
     void logFileFailed(String line);
 
     void tellersChanged(int count);
+
+    /** An ALERT line was written (Part 2). */
+    void alertLogged(String line);
 }

@@ -20,6 +20,10 @@ public class Request {
     public long amount;
     public long count;
 
+    // set by the bank: how many large withdrawals the account has in the last
+    // hour, when this request was one of them
+    public long largeCount = 0;
+
     // null when the request is valid, otherwise the ERR reason
     public String error = null;
 }

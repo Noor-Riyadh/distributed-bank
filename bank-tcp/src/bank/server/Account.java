@@ -1,5 +1,6 @@
 package bank.server;
 
+import bank.common.Settings;
 import java.util.ArrayList;
 
 /**
@@ -14,6 +15,9 @@ public class Account {
 
     // successful money changes, oldest first: "id:type:change:balance"
     private ArrayList<String> history = new ArrayList<>();
+
+    // times of the large withdrawals of the last hour, oldest first
+    private ArrayList<Long> largeTimes = new ArrayList<>();
 
     public Account(long number, long balance) {
         this.number = number;
@@ -43,6 +47,18 @@ public class Account {
         }
         change(id, "WITHDRAW", -amount);
         return "OK " + balance;
+    }
+
+    /**
+     * Remembers a large withdrawal made at "now" and returns how many there
+     * were in the hour that ends now.
+     */
+    synchronized long addLargeWithdrawal(long now) {
+        while (largeTimes.size() > 0 && now - largeTimes.get(0) > Settings.ALERT_WINDOW) {
+            largeTimes.remove(0);
+        }
+        largeTimes.add(now);
+        return largeTimes.size();
     }
 
     /**

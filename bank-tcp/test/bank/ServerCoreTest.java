@@ -520,6 +520,7 @@ class LineCollector implements LogListener {
 
     private ArrayList<String> lines = new ArrayList<>();
     private int duplicates = 0;
+    ArrayList<String> alertLines = new ArrayList<>();
 
     @Override
     public synchronized void lineLogged(String line, String reply, boolean duplicate) {
@@ -537,6 +538,11 @@ class LineCollector implements LogListener {
 
     @Override
     public void tellersChanged(int count) {
+    }
+
+    @Override
+    public synchronized void alertLogged(String line) {
+        alertLines.add(line);
     }
 
     synchronized int size() {

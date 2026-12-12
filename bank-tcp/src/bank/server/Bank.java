@@ -1,6 +1,7 @@
 package bank.server;
 
 import bank.common.Request;
+import bank.common.Settings;
 import java.util.ArrayList;
 
 /**
@@ -15,7 +16,18 @@ public class Bank {
 
     private ArrayList<Account> accounts = new ArrayList<>();
 
+    // shared with the monitor (Part 2)
+    private TransactionList transactions = new TransactionList();
+    private AlertCenter alerts = new AlertCenter();
+    private Clock clock = new Clock();
+    private long largeWithdrawal;
+
     public Bank() {
+        this(Settings.LARGE_WITHDRAWAL);
+    }
+
+    public Bank(long largeWithdrawal) {
+        this.largeWithdrawal = largeWithdrawal;
         accounts.add(new Account(1001, 1000));
         accounts.add(new Account(1002, 500));
         accounts.add(new Account(1003, 2000));
@@ -23,6 +35,22 @@ public class Bank {
 
     public ArrayList<Account> getAccounts() {
         return accounts;
+    }
+
+    public TransactionList getTransactions() {
+        return transactions;
+    }
+
+    public AlertCenter getAlerts() {
+        return alerts;
+    }
+
+    public Clock getClock() {
+        return clock;
+    }
+
+    public long getLargeWithdrawal() {
+        return largeWithdrawal;
     }
 
     public Account findAccount(long number) {
@@ -51,9 +79,62 @@ public class Bank {
             return account.deposit(r.id, r.amount);
         }
         if (r.command.equals("WITHDRAW")) {
-            return account.withdraw(r.id, r.amount);
+            return withdraw(account, r);
         }
         return "OK " + account.getBalance();
+    }
+
+    /**
+     * Withdraws and, if it was a large withdrawal, counts it in the same step.
+     * The alert itself is sent later, after the account lock is released.
+     */
+    private String withdraw(Account account, Request r) {
+        synchronized (account) {
+            String reply = account.withdraw(r.id, r.amount);
+            if (r.amount >= largeWithdrawal && reply.split(" ")[0].equals("OK")) {
+                r.largeCount = account.addLargeWithdrawal(clock.now());
+            }
+            return reply;
+        }
+    }
+
+    /**
+     * The "n" richest accounts as "number balance", richest first; equal
+     * balances in the order of the account numbers.
+     */
+    public ArrayList<String> topAccounts(long n) {
+        long[] balances = new long[accounts.size()];
+        readBalances(0, balances);
+
+        boolean[] taken = new boolean[balances.length];
+        ArrayList<String> top = new ArrayList<>();
+        while (top.size() < n && top.size() < balances.length) {
+            int best = -1;
+            for (int i = 0; i < balances.length; i++) {
+                if (!taken[i] && (best < 0 || balances[i] > balances[best])) {
+                    best = i;
+                }
+            }
+            taken[best] = true;
+            double balance = balances[best];
+            top.add(accounts.get(best).getNumber() + " " + balance);
+        }
+        return top;
+    }
+
+    /**
+     * Reads all balances while holding all account locks, taken in the same
+     * order as in transfer, so money in the middle of a transfer is not seen
+     * twice or missed.
+     */
+    private void readBalances(int index, long[] balances) {
+        if (index == accounts.size()) {
+            return;
+        }
+        synchronized (accounts.get(index)) {
+            balances[index] = accounts.get(index).getBalance();
+            readBalances(index + 1, balances);
+        }
     }
 
     /**

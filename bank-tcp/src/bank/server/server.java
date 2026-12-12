@@ -1,5 +1,7 @@
 package bank.server;
 
+import bank.common.Settings;
+import bank.rmi.MonitorStarter;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -30,7 +32,7 @@ public class server extends Thread {
         this.bank = bank;
         this.cache = cache;
         this.listener = listener;
-        this.logger = new TransactionLogger(listener);
+        this.logger = new TransactionLogger(listener, bank.getTransactions());
     }
 
     @Override
@@ -90,11 +92,16 @@ public class server extends Thread {
         }
     }
 
+    /** Arguments (both optional): RMI port and large-withdrawal threshold. */
     public static void main(String[] args) {
+        long rmiPort = Settings.argument(args, 0, Settings.RMI_PORT);
+        Bank bank = new Bank(Settings.argument(args, 1, Settings.LARGE_WITHDRAWAL));
         try {
-            server bankServer = new server(8000, new Bank(), new ReplyCache(), null);
+            server bankServer = new server(8000, bank, new ReplyCache(), null);
             System.out.println("Waiting for tellers on port 8000...");
             bankServer.start();
+            MonitorStarter.start(rmiPort, bank);
+            System.out.println("Monitor bound as \"bank\" on RMI port " + rmiPort);
         } catch (IOException ex) {
             Logger.getLogger(server.class.getName()).log(Level.SEVERE, null, ex);
         }

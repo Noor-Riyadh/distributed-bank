@@ -1,5 +1,7 @@
 package bank.server.ui;
 
+import bank.common.Settings;
+import bank.rmi.MonitorStarter;
 import bank.server.Account;
 import bank.server.Bank;
 import bank.server.LogListener;
@@ -30,7 +32,8 @@ import javax.swing.table.DefaultTableModel;
 /** Server window: start/stop, live log, connected tellers and balances. */
 public class ServerFrame extends JFrame implements LogListener {
 
-    private Bank bank = new Bank();
+    private Bank bank;
+    private long rmiPort;
     private ReplyCache cache = new ReplyCache();
     private server bankServer = null;
 
@@ -48,8 +51,10 @@ public class ServerFrame extends JFrame implements LogListener {
         }
     };
 
-    public ServerFrame() {
+    public ServerFrame(long rmiPort, long threshold) {
         super("Bank Server");
+        this.rmiPort = rmiPort;
+        this.bank = new Bank(threshold);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         getContentPane().setBackground(Theme.BACKGROUND);
         setLayout(new BorderLayout());
@@ -168,6 +173,7 @@ public class ServerFrame extends JFrame implements LogListener {
                 try {
                     server started = new server(port, bank, cache, ServerFrame.this);
                     started.start();
+                    startMonitor();
                     SwingUtilities.invokeLater(new Runnable() {
                         @Override
                         public void run() {
@@ -189,6 +195,32 @@ public class ServerFrame extends JFrame implements LogListener {
                 }
             }
         }.start();
+    }
+
+    /**
+     * Binds the monitor once. It stays available when the tellers' server is
+     * stopped, until the program is closed. Called from a background thread.
+     */
+    private void startMonitor() {
+        String text = "Monitor bound as \"bank\" on RMI port " + rmiPort
+                + ", large withdrawal: " + bank.getLargeWithdrawal() + " or more";
+        Color color = Theme.MUTED;
+        try {
+            MonitorStarter.start(rmiPort, bank);
+        } catch (IOException ex) {
+            text = "Monitor (RMI) not available on port " + rmiPort + ": " + ex.getMessage();
+            color = Theme.RED;
+        }
+        showLine(text, color);
+    }
+
+    private void showLine(String text, Color color) {
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                Theme.append(log, text, color);
+            }
+        });
     }
 
     private void stopServer() {
@@ -244,6 +276,11 @@ public class ServerFrame extends JFrame implements LogListener {
     }
 
     @Override
+    public void alertLogged(String line) {
+        showLine(line, Theme.RED);
+    }
+
+    @Override
     public void logFileFailed(String line) {
         SwingUtilities.invokeLater(new Runnable() {
             @Override
@@ -263,11 +300,14 @@ public class ServerFrame extends JFrame implements LogListener {
         });
     }
 
+    /** Arguments (both optional): RMI port and large-withdrawal threshold. */
     public static void main(String[] args) {
+        long rmiPort = Settings.argument(args, 0, Settings.RMI_PORT);
+        long threshold = Settings.argument(args, 1, Settings.LARGE_WITHDRAWAL);
         SwingUtilities.invokeLater(new Runnable() {
             @Override
             public void run() {
-                new ServerFrame().setVisible(true);
+                new ServerFrame(rmiPort, threshold).setVisible(true);
             }
         });
     }
