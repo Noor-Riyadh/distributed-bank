@@ -67,3 +67,11 @@ The history of account 1001.
 Warning when the TCP server is off.
 
 ![Warning when the TCP server is off.](docs/screenshots/web-warning-server-unavailable.png)
+
+Warning when the web service is not available.
+
+![Warning when the web service is not available.](docs/screenshots/web-warning-service-unavailable.png)
+
+Input that is not a whole number is rejected with a warning.
+
+![Warning for input that is not a number.](docs/screenshots/web-warning-not-a-number.png)

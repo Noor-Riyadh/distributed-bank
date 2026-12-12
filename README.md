@@ -13,30 +13,28 @@ resend), the client-server model over sockets, remote method calls and callbacks
 
 ## Screenshots
 
-### Server window
+### Part 1: server and tellers
 
 <img src="bank-tcp/docs/screenshots/server-running.png" width="720" alt="Server window with the accounts table and the live log">
 
 *The server: accounts table and live log.*
 
-### Teller window
-
 <table>
   <tr>
-    <td width="50%"><img src="bank-tcp/docs/screenshots/teller-transfer-ok.png" width="420" alt="Teller window after a transfer"><br><em>Transfer between two accounts.</em></td>
-    <td width="50%"><img src="bank-tcp/docs/screenshots/teller-history.png" width="420" alt="Teller window showing history"><br><em>History of one account.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/teller-transfer-ok.png" width="420" alt="Teller window after a transfer"><br><em>Transfer between two accounts.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/teller-history.png" width="420" alt="Teller window showing history"><br><em>History of one account.</em></td>
   </tr>
   <tr>
-    <td><img src="bank-tcp/docs/screenshots/teller-resend.png" width="420" alt="Teller window after resending a request"><br><em>Duplicate: the resent request gets the same reply.</em></td>
-    <td><img src="bank-tcp/docs/screenshots/server-duplicate.png" width="420" alt="Server log with a DUPLICATE line"><br><em>The server logs it as DUPLICATE and changes nothing.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/teller-resend.png" width="420" alt="Teller window after resending a request"><br><em>Duplicate: the resent request gets the same reply.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/server-duplicate.png" width="420" alt="Server log with a DUPLICATE line"><br><em>The server logs it as DUPLICATE and changes nothing.</em></td>
   </tr>
   <tr>
-    <td><img src="bank-tcp/docs/screenshots/teller-reconnecting.png" width="420" alt="Teller window reconnecting"><br><em>Dropped connection: the teller reconnects.</em></td>
-    <td><img src="bank-tcp/docs/screenshots/teller-reconnected.png" width="420" alt="Teller window after reconnecting"><br><em>The same request is resent and answered.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/teller-reconnecting.png" width="420" alt="Teller window reconnecting"><br><em>Dropped connection: the teller reconnects.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/teller-reconnected.png" width="420" alt="Teller window after reconnecting"><br><em>The same request is resent and answered.</em></td>
   </tr>
 </table>
 
-### Head office monitor
+### Part 2: head office monitor
 
 <table>
   <tr>
@@ -44,8 +42,12 @@ resend), the client-server model over sockets, remote method calls and callbacks
     <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-alert.png" width="420" alt="Monitor window with a live alert"><br><em>An alert arrives by callback.</em></td>
   </tr>
   <tr>
-    <td valign="top"><img src="bank-tcp/docs/screenshots/server-alert.png" width="420" alt="Server window with the ALERT line"><br><em>The ALERT line on the server.</em></td>
-    <td valign="top"><img src="bank-tcp/docs/screenshots/monitor-console.png" width="420" alt="Console monitor output"><br><em>Console monitor output.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/server-alert.png" width="420" alt="Server window with the ALERT line"><br><em>The ALERT line on the server.</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-console.png" width="420" alt="Console monitor output"><br><em>Console monitor output.</em></td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-service-wsdl.png" width="420" alt="WSDL of the monitor web service"><br><em>Bonus: the WSDL of the monitor web service (run on port 8099).</em></td>
+    <td width="50%" valign="top"><img src="bank-tcp/docs/screenshots/monitor-service-answers.png" width="420" alt="SOAP answers of the monitor web service"><br><em>Bonus: its answers to the three calls, shown as text (run on port 8099).</em></td>
   </tr>
 </table>
 
@@ -58,11 +60,14 @@ resend), the client-server model over sockets, remote method calls and callbacks
   </tr>
 </table>
 
-More screenshots are in the READMEs of the three projects.
+More screenshots are in the READMEs of the [bank-tcp](bank-tcp/README.md#screenshots)
+and [bank-web-client](bank-web-client/README.md#screenshots) projects.
 
 ## Features
 
-- One server thread for each connected teller
+**Part 1: TCP server and tellers**
+
+- One server thread for each connected teller, one reply for each request
 - Balance, deposit and withdraw; a balance never goes negative
 - Atomic transfer: both accounts are locked, always in the same order
 - History of the latest money changes of each account
@@ -70,12 +75,18 @@ More screenshots are in the READMEs of the three projects.
 - Tellers reconnect and resend after a dropped connection
 - One log line per request, on screen and in `transactions.log`
 - Swing windows for the server and the tellers, plus console versions
-- SOAP (JAX-WS) web service that forwards operations to the TCP server
-- JSP web page that calls the web service
-- Head office monitor over RMI: balance, recent log lines and richest accounts
+
+**Part 2: head office monitor (RMI)**
+
+- Remote `Monitor` object: balance, recent log lines and richest accounts
 - Live alerts by RMI callback after more than 3 large withdrawals within an hour
 - Monitor window and console monitor; no polling, and they can be restarted any time
-- Optional SOAP web service of the monitor, built with the JDK only
+- Optional (bonus) SOAP web service of the monitor, built with the JDK only
+
+**Web service extension (GlassFish)**
+
+- SOAP (JAX-WS) web service that forwards operations to the TCP server, with retry
+- JSP web page that calls the web service
 
 ## How it works
 
@@ -147,6 +158,39 @@ All replies and error reasons are listed in the
 | `void unregisterAlert(AlertListener l)` | `Monitor` | |
 | `void alert(String message)` | `AlertListener` | Called by the server |
 
+## Head office monitor design
+
+The server program creates the RMI registry on port 1099 and binds a
+`MonitorImpl` object as `bank`. It works on the same `Bank` object as the teller
+threads, so no data is copied.
+
+**Alert flow**
+
+1. The monitor looks up `bank`, creates an `AlertListener` object and passes it
+   to `registerAlert`.
+2. A teller's large withdrawal is executed and counted while the account lock is
+   held.
+3. After the account lock and the reply lock are released, the server writes the
+   ALERT line and calls `alert()` on a copy of the listener list, one short
+   thread per listener. The teller's reply does not wait for any monitor.
+4. A listener whose call fails is removed. A monitor that was killed is dropped
+   this way at the next alert.
+
+`getRecentTransactions` reads a shared list that receives every log line.
+
+### Settings
+
+These are defaults, set in `bank-tcp/src/bank/common/Settings.java`. The port and
+the threshold can also be given as program arguments, see the
+[bank-tcp README](bank-tcp/README.md#settings).
+
+| Setting | Default |
+|---|---|
+| RMI registry port | 1099 |
+| Large withdrawal (threshold) | 500 or more |
+| Alert | more than 3 within 1 hour |
+| Monitor web service port | 8080 |
+
 ## Project structure
 
 ```
@@ -171,30 +215,37 @@ Each folder is its own NetBeans (Ant) project with its own README:
   and a NetBeans Java platform named **JDK_1.8** (*Tools > Java Platforms*)
 - Free ports: 8000 and 1099, and 8080 for the web parts
 
-### Run
+### Run the desktop programs (Parts 1 and 2)
 
-1. **TCP server:** open `bank-tcp`, *Run Project* (F6), press **Start**.
-2. **Teller:** right-click `src/bank/client/ui/TellerFrame.java` > *Run File*,
+1. **Server program:** open `bank-tcp`, *Run Project* (F6), press **Start**. Its
+   log says the monitor is bound as `bank`.
+2. **Monitor:** right-click `src/bank/monitor/ui/MonitorFrame.java` > *Run File*,
+   press **Connect**. The console version is `src/bank/monitor/monitorClient.java`.
+3. **Tellers:** right-click `src/bank/client/ui/TellerFrame.java` > *Run File*,
    press **Connect**. Run it again for more tellers.
-3. **GlassFish:** *Services* tab > *Servers* > the GlassFish 4.1.2 server > *Start*.
-4. **Web service:** open `bank-web-service`, right-click > *Deploy*.
+
+### Run the web part (GlassFish)
+
+1. Keep the server program running.
+2. **GlassFish:** *Services* tab > *Servers* > the GlassFish 4.1.2 server > *Start*.
+3. **Web service:** open `bank-web-service`, right-click > *Deploy*.
    Check <http://localhost:8080/bank-web-service/bankService?wsdl>.
-5. **Web client:** open `bank-web-client`, right-click > *Run*.
+4. **Web client:** open `bank-web-client`, right-click > *Run*.
    Page: <http://localhost:8080/bank-web-client/>
 
-The desktop tellers need only steps 1 and 2.
+GlassFish needs port 8080. If another program uses it, for example a Docker
+container, stop that program first.
 
-### Head office monitor
+### Run the bonus monitor web service
 
-1. Start the server as in step 1. Its log says the monitor is bound as `bank`.
-2. Right-click `src/bank/monitor/ui/MonitorFrame.java` > *Run File*, press
-   **Connect**. The console version is `src/bank/monitor/monitorClient.java`.
-3. Optional web service: right-click `build.xml` > *Run Target* > *Other Targets*
-   > `web-service`, then open <http://localhost:8080/bankMonitor?wsdl>.
+With the server program running, right-click `bank-tcp/build.xml` > *Run Target*
+> *Other Targets* > `web-service`, then open
+<http://localhost:8080/bankMonitor?wsdl>.
 
-The optional web service and GlassFish both use port 8080, so they cannot run at
-the same time. Port and threshold can be changed, see the
-[bank-tcp README](bank-tcp/README.md#settings).
+It listens on port 8080 itself, without GlassFish. GlassFish uses the same port,
+so the two cannot run at the same time: stop GlassFish first, or give the service
+another port as described in the
+[bank-tcp README](bank-tcp/README.md#optional-web-service).
 
 ### Demo
 
@@ -231,25 +282,21 @@ More in the [bank-tcp README](bank-tcp/README.md#design).
 
 ## Testing
 
-In `bank-tcp`, right-click `test/bank/ServerCoreTest.java` > *Run File*. Ports
-8765 to 8772 must be free; it ends with `ALL TESTS PASSED`. It covers:
+In `bank-tcp`, right-click a test class > *Run File*. `ServerCoreTest` uses ports
+8765 to 8772, `MonitorTest` ports 8773 to 8778 and 8790.
 
-- simultaneous withdrawals and transfers in both directions
-- one reply and one log line per request, and bad input
-- history, and the example of the project sheet
-- repeated request ids, also sent at the same moment
-- dropped connections, and several tellers at once
+| Test class | Checks | What it covers |
+|---|---|---|
+| `test/bank/ServerCoreTest.java` | 100 | Simultaneous withdrawals and transfers in both directions, one reply and one log line per request, bad input, history, the example of the project sheet, repeated ids (also at the same moment), dropped connections, several tellers |
+| `test/bank/MonitorTest.java` | 43 | The three queries over a real RMI registry, the alert rule and its one-hour window, callbacks without the account lock, failing listeners, a restarted monitor, 50 large withdrawals at once |
+| `test/bank/WindowSizeTest.java` | 6 | The teller, server and monitor windows go back to their smallest size and can still be made larger |
 
-`test/bank/MonitorTest.java` covers the monitor over a real RMI registry: the
-three queries, the alert rule and its one-hour window, callbacks without the
-account lock, failing listeners, a restarted monitor and 50 large withdrawals at
-once. It uses ports 8773 to 8778 and 8790.
-
-`test/bank/WindowSizeTest.java` checks the smallest size of the three windows.
-
-The [test table](bank-tcp/README.md#tests) lists each check. The web page is
+The [test tables](bank-tcp/README.md#tests) list each check. The web page is
 checked by hand: see the
 [web client README](bank-web-client/README.md#trying-it).
+
+**Verification:** the projects were built and run in NetBeans 25 with GlassFish
+4.1.2; the web projects run on JDK 1.8, and the three test classes pass on JDK 1.8.
 
 ## Built with course techniques
 
@@ -270,22 +317,47 @@ which is not part of this repository.
 | `createRegistry`, `rebind`, `getRegistry`, `lookup` | `rmi` (lab 5), `rmi2` |
 | Callback object and listener list | `RMI6` |
 
-A few items are not from the labs, among them `String.split`, `Long.parseLong`,
-the `long` type, `System.currentTimeMillis`, `request.getParameter`, file logging
-with `PrintWriter`, time stamps with `SimpleDateFormat`, `System.exit`,
-`javax.xml.ws.Endpoint`, and the user interfaces (Swing, HTML/CSS). The full lists are in the
+The full lab file list is in the
 [TCP](bank-tcp/README.md#techniques-used-and-where-they-come-from) and
-[web](bank-web-service/README.md#techniques-used-and-where-they-come-from)
-READMEs.
+[web](bank-web-service/README.md#techniques-used-and-where-they-come-from) READMEs.
+
+### NOT FROM LABS
+
+| Item | Why it is used |
+|---|---|
+| `String.split` | Break messages and replies into words |
+| `Long.parseLong`, the `long` type, `long` web parameters | Ids, accounts, amounts, counts, port |
+| `System.currentTimeMillis` | New request ids; timing in the tests |
+| `boolean`, `else`, `continue`, `null` checks, array literals, `final` constants | Basic Java the lab code happens not to use |
+| `System.exit` | Ends the console monitor and the tests, which RMI would keep running |
+| `javax.xml.ws.Endpoint` | Serve the bonus web service without GlassFish |
+| `java.util.List` | Return type in the method signatures of the project sheet |
+| `RemoteException` with our own message | Report an unknown account to the monitor |
+| `request.getParameter` | Read the values typed on the web page |
+| `FileWriter`, `PrintWriter` (with `checkError`) | Append to `transactions.log` and notice failures |
+| `SimpleDateFormat`, `Date` | The time in each log line |
+| `Thread.join`, also with a time limit | Tests only |
+| Swing / AWT, HTML / CSS | User interfaces |
+| Ant settings and targets (`web-service`, `wsimport`) | Build settings, not program code |
 
 ## Assumptions
 
-- No settings sheet gave a port or threshold, so RMI port **1099** and threshold
-  **500** are assumed.
-- Only successful `WITHDRAW` requests count as large withdrawals, not transfers.
-- "More than 3" means 4 or more, and every further one alerts again.
-
-The full list is in the [bank-tcp README](bank-tcp/README.md#assumptions).
+- No settings sheet gave a port or threshold: RMI port **1099** and threshold
+  **500** are assumed and should be confirmed with the teaching assistant.
+- Only successful `WITHDRAW` requests count as large withdrawals. Transfers,
+  refused requests and repeated ids do not.
+- "More than 3" means 4 or more; each further large withdrawal in the same hour
+  alerts again.
+- "Within 1 hour" means the 60 minutes ending with the new withdrawal; a
+  withdrawal exactly 60 minutes old still counts.
+- `getRecentTransactions` returns request lines, duplicates and errors included,
+  oldest first. ALERT lines are not request lines and are not in it.
+- `getTopAccounts` orders equal balances by account number. A count of 0 or less
+  gives an empty list.
+- An unknown account gives a `RemoteException` with `unknown account`.
+- **Stop** in the server window stops serving tellers; the monitor keeps working
+  until the program is closed.
+- Alerts are not stored for monitors that connect later.
 
 ## Limitations
 
@@ -301,6 +373,8 @@ The full list is in the [bank-tcp README](bank-tcp/README.md#assumptions).
 - A monitor does not notice a restarted server program until its next call, and
   must then connect again to get alerts.
 - Alerts raised while no monitor is connected are not sent later.
+- The bonus web service was tried on port 8099; its default port 8080 has not
+  been verified.
 
 ## Course context
 

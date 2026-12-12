@@ -40,8 +40,11 @@ Needs JDK 1.8 and NetBeans (Ant project).
 **In NetBeans**
 
 1. *File > Open Project* and choose the `bank-tcp` folder.
-2. Start the server: *Run Project* (F6). It opens the server window. Press **Start**.
-3. Start a teller: right-click `src/bank/client/ui/TellerFrame.java` > *Run File*.
+2. Start the server program: *Run Project* (F6). It opens the server window.
+   Press **Start**.
+3. Start a monitor: right-click `src/bank/monitor/ui/MonitorFrame.java` >
+   *Run File*. Press **Connect**.
+4. Start a teller: right-click `src/bank/client/ui/TellerFrame.java` > *Run File*.
    Press **Connect**. Run it again for more tellers.
 
 **Console versions** (right-click > *Run File*): `bank/server/server.java` and
@@ -138,9 +141,9 @@ argument (for example `8099`).
 
 ## Settings
 
-All in `src/bank/common/Settings.java`.
+All in `src/bank/common/Settings.java`. These are defaults and can be changed.
 
-| Setting | Value |
+| Setting | Default |
 |---|---|
 | RMI registry port | 1099 |
 | Name in the registry | `bank` |
@@ -334,6 +337,17 @@ cannot be written there, the server says so on screen.
 
 ## Tests
 
+| Test class | Checks |
+|---|---|
+| `ServerCoreTest` | 100 |
+| `MonitorTest` | 43 |
+| `WindowSizeTest` | 6 |
+
+**Verification:** the project was built and run in NetBeans 25 with GlassFish
+4.1.2 for the web part (JDK 1.8), and the three test classes pass on JDK 1.8.
+
+### Server tests
+
 Right-click `test/bank/ServerCoreTest.java` > *Run File* (Shift+F6). Ports 8765
 to 8772 must be free. It takes about half a minute and ends with
 `ALL TESTS PASSED`.
@@ -372,7 +386,7 @@ minimum, so the windows restore it when the dragging stops.
 
 ## Screenshots
 
-### Server window
+### Part 1: server window
 
 Running, with the accounts table and the live log.
 
@@ -386,7 +400,7 @@ A repeated request id: amber DUPLICATE line, balances unchanged.
 
 ![A repeated request id: amber DUPLICATE line, balances unchanged.](docs/screenshots/server-duplicate.png)
 
-### Teller window
+### Part 1: teller window
 
 Connected, with a BALANCE reply.
 
@@ -420,7 +434,7 @@ The same request is sent again and the reply arrives.
 
 ![The same request is sent again and the reply arrives.](docs/screenshots/teller-reconnected.png)
 
-### Head office monitor
+### Part 2: head office monitor
 
 The three queries over RMI.
 
@@ -441,6 +455,10 @@ Console monitor output, with the example of the project sheet.
 The WSDL of the optional web service (run on port 8099).
 
 ![The WSDL of the optional web service.](docs/screenshots/monitor-service-wsdl.png)
+
+Its answers to the three calls, shown as text (run on port 8099).
+
+![SOAP answers of the optional web service.](docs/screenshots/monitor-service-answers.png)
 
 ## Techniques used and where they come from
 
